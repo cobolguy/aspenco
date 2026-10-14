@@ -1,0 +1,23 @@
+# Customer data and generated extracts
+cloud/exports/
+onpremise/exports/
+
+# Live connection credentials and local agent settings
+cloud/sql_params.md
+cloud/scripts/sql_aspen_cloud.json
+onpremise/scripts/sql_aspen.json
+onpremise/scripts/sftp_aspen*.json
+.claude/
+.aws/
+.env
+.env.*
+
+# Historical deployment bundles and binaries
+*.zip
+*.exe
+
+# Logs and macOS metadata
+*.log
+.DS_Store
+__pycache__/
+*.pyc
