@@ -9,7 +9,16 @@ Aspen is a utility client. Two `|`-delimited CSVs were pushed nightly to MyMeter
 
 The extract tool is `xtrax`, a Python ETL Kent wrote (SQL → CSV/XLSX → optional SFTP). Repo: `git@rkenthudson:rkenthudson/xtrax.git`, local clone at `~/code/python3/xtrax/` with a working macOS venv (`~/code/python3/xtrax/venv/`).
 
-## Status snapshot (as of 2026-10-09)
+## Current delivery status — December 7, 2026
+
+- Jeff Soplop sent transfer spec v1.9 and approved the customer schema additions: Service Record ID, Meter Record Type, Service Start Date, and Service End Date. The source billing-service key and meter-record type are optional billing fields and can follow the test delivery. Jeff confirmed the unmatched billing counts and accepted the validated usage corrections and older-adjustment replay.
+- Nimble's SFTP endpoint is `sftp.nimble-energy.com:22`, user `AspenBenchmarkingSFTP`, directory `/inbound`. Authentication uses an SSH key. Nimble does not require source-IP allowlisting. The live Ed25519 host fingerprint matched Jeff's email (`SHA256:X45GRH5XZzgBOUFvnq2X3l0NOuaXatxZGetOXAPWQLk`). Kent confirmed sending the dedicated public key December 7. Await key installation, then retry authentication. The private key is local and must stay out of Git.
+- After authentication, upload the three December 1 review files from `cloud/exports/nimble/review_12012026/` for test ingest: full billing replay (14,513 rows), older-adjustment subset (65 rows), and customer candidate (17,177 rows). The CSVs are ignored customer data. Upload and ingest are pending.
+- After Nimble confirms ingest, coordinate the one-time approximately 24-month backfill, followed by daily delivery by 5 AM Mountain. The daily files are a full customer snapshot and a 60-day billing replay plus older bills with recently posted adjustments. Production filenames are `AspenCo_Nimble_Customer_Export_MMDDYYYY.csv` and `AspenCo_Nimble_Billing_History_Export_MMDDYYYY.csv`.
+
+See [Jeff's December 7 email and spec](https://mail.google.com/mail/u/0/#all/1a250b04bb07c560), the [December 1 validation handoff](docs/session-handoff-2026-12-01.txt), and the [Nimble query notes](cloud/scripts/nimble/README.md). The October snapshot and MyMeter procedures below are historical.
+
+## Historical status snapshot (2026-10-09)
 
 - **Aspen is leaving MyMeter.** Nimble Energy is the incoming vendor. This removes the SFTP source-IP allowlist as a blocker — it was the hardest constraint in the whole project and it no longer applies.
 - **Nimble Energy handoff delivered 2026-08-10.** Fresh extracts run against the cloud DB, billing window `>= '2026-06-01'` (14,492 records, bill dates 06/02/2026 → 08/03/2026) and a full 17,044-account customer snapshot. Staged in `cloud/exports/nimble/` with `_08102026` suffix. Sent to **Jeff Soplop at Nimble Energy** by email as a password-protected zip (1.1 MB). Delivery is ad-hoc email, not SFTP.
@@ -72,10 +81,23 @@ The `cloud/` tree was added to fill the gap by reading from the cloud DB instead
 
 ## Network access — two distinct VPNs, don't conflate them
 
-**VPN endpoint update (2026-10-13):** Kent confirmed the new Tyler F5 hostname is `ward.tylerhost.net` (replacing `2secure.tylerhost.net`). OpenConnect still uses `--protocol=f5`; connectivity to the new hostname has not yet been validated in this session. The external master credentials file was not updated.
+**VPN account correction (2026-12-01):** Aspen uses `2secure.tylerhost.net` with `4668kenth`. `ward.tylerhost.net` with `4930KHudson` belongs to a different customer. Kent confirmed the accounts/endpoints had been mixed up. Use the master Aspen credentials and `python3 cloud/scripts/connect_tyler_vpn.py` from Terminal; do not use Ward for Aspen.
 
-- **Tyler F5 VPN** (from Mac) — gets to the cloud SQL DB. Username + password only, no MFA. Used for SQL queries / extracts. **`openconnect --protocol=f5` validated working 2026-05-27** — fully scriptable, no group prompt, no cert workarounds. Commands at the bottom of `~/Desktop/creds/aspen_co.txt`.
+**Tyler passwords expire, and F5 and SQL are now two different passwords.** Both lapsed between 2026-08-10 and 2026-10-23 (roughly 90 days). The F5 password was reset through the `2secure` web portal. That reset also pushed the new value to the SQL login `4668kenth` but left it flagged must-change (SQL error 18487 "password of the account has expired"), and SQL policy refused to re-set it to the same value (error 18463). The SQL password was therefore changed to a different value via SSMS on 2026-10-23. An expired password looks exactly like a wrong one from openconnect, so if the tunnel suddenly rejects the password, try the web portal first. After any reset, update `~/Desktop/creds/aspen_co.txt` (line 1 holds the bare SQL password; the openconnect echo lines hold the F5 one) and both password slots in `cloud/scripts/sql_aspen_cloud.json`. Note: Azure Data Studio is retired (support ended 2026-02-28); use SSMS or VS Code's MSSQL extension for interactive SQL work.
+
+- **Tyler F5 VPN** (from Mac) — gets to the cloud SQL DB. Username + password only, no MFA. Used for SQL queries / extracts. **`openconnect --protocol=f5` against `2secure.tylerhost.net` validated working 2026-05-27 and again 2026-10-23** — fully scriptable, no group prompt, no cert workarounds. Commands at the bottom of `~/Desktop/creds/aspen_co.txt`.
 - **Aspen Sophos VPN + Duo MFA** (from Mac) — gets to the Aspen on-premise *Windows server*, which holds the original scheduled tasks and has the MyMeter-allowlisted egress IP. Painful (Sophos for tunnel, Duo for RDP). Reserve for one-time setup or rare maintenance — *not* for runtime.
+
+
+## Confirmed working VPN — December 1, 2026
+
+Kent confirmed this exact command works and the Aspen VPN is up:
+
+```bash
+sudo openconnect --protocol=f5 --user=4668kenth --background 2secure.tylerhost.net
+```
+
+Run in Terminal.app. Enter the Mac password for sudo, then the current Aspen F5 password when prompted. Kent prefers this direct command over the Python helper. Aspen account is `4668kenth` on `2secure.tylerhost.net`; `4930KHudson` on `ward.tylerhost.net` is a different customer. Do not mix these accounts/endpoints. Connected status is user-confirmed for this session, not a guarantee for future sessions.
 
 ## Cloud SQL connection
 
@@ -109,7 +131,7 @@ perl -i -pe 's/(?<!\r)\n/\r\n/' cloud/exports/*.csv
 
 ## Packaging a hand-off (current delivery method)
 
-Since 2026-08-10 delivery is by email/Drive, not SFTP. After extracting and converting line endings:
+The August handoff used email/Drive. Current Nimble deliveries use SFTP as described above. For reference, the ad-hoc packaging steps were:
 
 ```bash
 mkdir -p cloud/exports/<recipient>
@@ -165,16 +187,16 @@ After working through the constraints, the chosen architecture was **Option B (M
 
 If you (or a fresh Claude session) come back to this project:
 
-1. Read `~/Desktop/creds/aspen_co.txt` first — has all live credentials and the openconnect commands. It has been more reliably correct than `cloud/sql_params.md`. As of 2026-08-10 the SQL password in `sql_aspen_cloud.json` matches the creds file (login `4668kenth`; password stored only in the credentials file) — same login for both F5 and SQL.
+1. Read `~/Desktop/creds/aspen_co.txt` first — has all live credentials and the openconnect commands. It has been more reliably correct than `cloud/sql_params.md`. As of 2026-10-23 (post password reset) the SQL password in `sql_aspen_cloud.json` matches line 1 of the creds file (login `4668kenth`; password stored only in the credentials file). Same login name for F5 and SQL, but **different passwords** since 2026-10-23 — see the Network access section.
 2. **Bring Tyler F5 up from a real Terminal.app window, not from inside Claude Code.** `sudo` needs a TTY to prompt for the Mac password; the `!` passthrough has no TTY and fails with *"a terminal is required to read the password"*. `sudo -v` fails there for the same reason. `--background` daemonizes, so once it's up in Terminal every other tool sees the tunnel.
    ```bash
-   echo '<f5-password>' | sudo openconnect --protocol=f5 --user=4668kenth --background --passwd-on-stdin ward.tylerhost.net
+   echo '<f5-password>' | sudo openconnect --protocol=f5 --user=4668kenth --background --passwd-on-stdin 2secure.tylerhost.net
    ```
    Only the Mac password is typed; the F5 password is piped. A NOPASSWD sudoers entry would remove this friction permanently and is a prerequisite for any unattended job.
 3. Confirm reachability with `pgrep -fl openconnect` and `route -n get 10.151.29.73` — the interface must be a `utun*`, not `en0`/`en1`.
    **Do not trust `nc -u -z -w 3 10.151.29.73 1434`.** UDP has no handshake, so `-z` reports "succeeded" even with the tunnel completely down (verified 2026-08-10); it only fails on an ICMP unreachable. This was documented here as the reachability check and it is wrong.
 4. Set the billing SQL cutoff (see Folder layout note), then follow "Running an extract", convert to CRLF, and package per "Packaging a hand-off".
-5. Inspect the updated-spec and Invoice Gmail threads first. Review v1.5 Section 4, trace a known adjustment through the source tables, and prepare the remaining-work estimate promised to Baker. Do **not** build the recurring schedule until adjustment handling and Nimble SFTP details are confirmed.
+5. Check the updated-spec Gmail thread for key installation confirmation. Verify SFTP authentication and upload the three saved review files. Coordinate the backfill and daily schedule after Nimble's test ingest.
 6. Tear F5 down when done — also from Terminal: `sudo pkill openconnect`.
 
 ## Environment notes

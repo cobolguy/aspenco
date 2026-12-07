@@ -1,0 +1,17 @@
+# December 1, 2026 — latest database validation
+
+Aspen F5 confirmed working with direct Terminal command: sudo openconnect --protocol=f5 --user=4668kenth --background 2secure.tylerhost.net. Ward/4930 is a different customer.
+
+Read-only Munis investigation completed. Full evidence: cloud/validation/2026-12-01/findings.txt (ignored customer data). Usage correction verified: July 31 invoice 1672104/meter 055544163 was 79,000 in August 10 file, posted adjustment -48,000 on August 18, current extract source 31,000. This supersedes earlier usage-unverified notes. No period change in 67 historically compared adjusted rows/56 invoices; cannot guarantee dates immutable.
+
+25 duplicate groups reproduced: 19 different services, 6 different meter-record types. Candidate customer has 37 fields including Service Record ID + Meter Record Type (unique pair) and Service Start/End Date, plus LEFT delivery-address join. Validated 17,177 candidate rows. Requires Nimble approval. Exact November 16 comparison finds 18 unmatched bill rows/12 pairs/5 entirely missing accounts, unlike Jeff 96/7; causes traced, list requested for reconciliation. 00000000 is shared by five converted meter IDs; not a dependable physical-meter key, exact no-meter meaning unconfirmed.
+
+Billing replay SQL prepared and run: cloud/scripts/nimble/billing_history_replay.sql; Dec 1 sample 14,513 rows/17 cols including 65 older rows/54 invoices with recent posted metered adjustments. Samples in cloud/exports/nimble/review_12012026. No production deployment. Also flagged existing query's repeated service charge on multi-meter bill rows.
+
+Unsent reply-all draft prepared in updated-spec thread after Jeff Nov 30 follow-up, covering findings, proposed customer schema, discrepancy, and SFTP preferences. No new email/files sent. SFTP host sftp.nimble-energy.com port22 /inbound username AspenBenchmarkingSFTP and current dated filenames supplied Nov18, daily by 5AM Mountain. Auth setup still pending; draft proposes dedicated SSH key, asks host fingerprint/source-IP allowlist. VPN not torn down.
+
+Kent subsequently confirmed sending the findings email on December 1. This supersedes the unsent-draft status above. Sending is user-confirmed; no confirmation that the December 1 review files were attached or uploaded. Await Nimble responses on customer-column additions, unmatched list reconciliation, and SFTP authentication/setup.
+
+## December 7 delivery update
+
+Jeff approved the customer candidate in v1.9 and requested the three saved December 1 review files for test ingest. Kent confirmed sending the dedicated SFTP public key. Await Nimble key installation, verify authentication, then upload the saved files. See the current delivery status in the root AGENTS.md or CLAUDE.md.

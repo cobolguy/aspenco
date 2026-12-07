@@ -1,5 +1,6 @@
 # Customer data and generated extracts
 cloud/exports/
+cloud/validation/
 onpremise/exports/
 
 # Live connection credentials and local agent settings

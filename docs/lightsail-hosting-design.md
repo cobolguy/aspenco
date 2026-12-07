@@ -26,7 +26,7 @@ There is also a standing lesson from this engagement worth designing against exp
 
 ## 3. Blocking prerequisite — validate before building anything
 
-> **Does the Tyler F5 concentrator (`ward.tylerhost.net`) accept a connection from an AWS IP address?**
+> **Does the Tyler F5 concentrator (`2secure.tylerhost.net`) accept a connection from an AWS IP address?**
 
 This is unverified and it invalidates the entire design if the answer is no. Tyler may filter by geography, by source range, or object to datacenter IPs on principle. Every other task in this document is routine sysadmin work; this one question is the linchpin.
 
@@ -106,7 +106,7 @@ Wants=network-online.target
 [Service]
 Type=exec
 ExecStart=/usr/sbin/openconnect --protocol=f5 --user=4668kenth \
-  --passwd-on-stdin --non-inter --setuid=nobody ward.tylerhost.net
+  --passwd-on-stdin --non-inter --setuid=nobody 2secure.tylerhost.net
 StandardInput=file:/etc/tyler-vpn/password
 Restart=on-failure
 RestartSec=30
@@ -263,7 +263,7 @@ Phases 1–6 are buildable as soon as the AWS profile exists. Phase 7 is the onl
 1. From **Terminal.app** (not from inside Claude Code — `sudo` needs a TTY):
    ```bash
    echo '<f5-password>' | sudo openconnect --protocol=f5 --user=4668kenth \
-     --background --passwd-on-stdin ward.tylerhost.net
+     --background --passwd-on-stdin 2secure.tylerhost.net
    ```
 2. Hand-edit the static cutoff in `cloud/scripts/billing_history_extract.sql`.
 3. Run xtrax twice (`-t billings`, `-t customers`) — see CLAUDE.md.
